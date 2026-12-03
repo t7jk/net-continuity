@@ -4,7 +4,8 @@ Pulapki:
 - arp-scan dziala na surowym gniezdzie, wiec moze pytac o adresy z innej podsieci
   (--arpspa = adres z oferty DHCP), zanim serwer ma tam jakikolwiek adres.
 - ARP zamiast ping: kamery i IoT czesto nie odpowiadaja na ICMP, a na ARP musza.
-- dhcpcd -T tylko pobiera oferte i nic nie konfiguruje.
+- dhcpcd -T powinien tylko pobrac oferte, ale 2026-12-03 sonda bez wyniku wyczyscila
+  resolv.conf i zdjela adres z karty; dlatego nohook/persistent i przywracanie resolv.conf.
 """
 import ipaddress
 import subprocess
@@ -42,14 +43,32 @@ def link_up(iface):
         return False
 
 
-def dhcp_offer(iface, conf_file):
+def read_file(path):
+    try:
+        with open(path) as f:
+            return f.read()
+    except OSError:
+        return None
+
+
+def restore_file(path, content):
+    """Przywraca tresc pliku, jesli ktos ja zmienil (content=None -> nic nie robi)."""
+    if content is not None and read_file(path) != content:
+        with open(path, "w") as f:
+            f.write(content)
+
+
+def dhcp_offer(iface, conf_file, resolv="/etc/resolv.conf"):
     """Oferta DHCP bez zmiany konfiguracji: dict(ip, cidr, router, dns) albo None."""
     with open(conf_file, "w") as f:
-        f.write("option routers, domain_name_servers, subnet_mask\nnoipv4ll\n")
+        f.write("option routers, domain_name_servers, subnet_mask\nnoipv4ll\npersistent\nnohook resolv.conf\n")
+    saved = read_file(resolv)
     try:
         _, out = run([DHCPCD, "-f", conf_file, "-4", "-T", "-t", "20", iface], timeout=40)
     except subprocess.TimeoutExpired:
         return None
+    finally:
+        restore_file(resolv, saved)
     env = {}
     for line in out.splitlines():
         if line.startswith("new_") and "=" in line:

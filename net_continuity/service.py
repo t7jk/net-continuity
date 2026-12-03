@@ -99,7 +99,9 @@ class Service:
         self.probe_new_network(anchors, silent_for)
 
     def probe_new_network(self, anchors, silent_for):
-        offer = netcmd.dhcp_offer(self.cfg.iface, os.path.join(self.cfg.run_dir, "probe.conf"))
+        offer = netcmd.dhcp_offer(self.cfg.iface, os.path.join(self.cfg.run_dir, "probe.conf"),
+                                  self.cfg.resolv)
+        self.ensure_home()      # gdyby sonda zdjela adres lub trase domowa
         if not offer:
             log(f"brak oferty DHCP (cisza {int(silent_for)} s) - nic nie zmieniam")
             return
