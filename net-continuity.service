@@ -1,0 +1,13 @@
+[Unit]
+Description=net-continuity: wykrywa zmiane sieci (MAC-i kotwic) i przestawia adres serwera
+After=networking.service
+Conflicts=netfallback.service
+
+[Service]
+WorkingDirectory=/usr/local/lib/net-continuity
+ExecStart=/usr/bin/python3 -m net_continuity run
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
