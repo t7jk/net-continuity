@@ -107,3 +107,7 @@ tests/                       python3 -m unittest discover -s tests
 ```
 
 Code comments are in Polish.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
